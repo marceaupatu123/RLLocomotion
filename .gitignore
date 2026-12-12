@@ -1,0 +1,32 @@
+# Environnement virtuel
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE et OS
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+# Tests et caches
+.pytest_cache/
+
+# Modèles entraînés (lourds, reproductibles à partir de la config et de la seed)
+*.pt
+*.pth
+checkpoints/
+
+# Secrets
+.env
+
+# À NE PAS ignorer : uv.lock (versions exactes), results/*.csv, figures/
