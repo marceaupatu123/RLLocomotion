@@ -23,7 +23,8 @@ Comment trouver une politique $\pi_\theta(a \mid s)$ qui maximise $J(\theta) = \
 | Temporal Difference | cible $r_t + \gamma V(s_{t+1})$ | ✅ (tabulaire) |
 | Compromis biais-variance | MC non biaisé mais bruité, TD biaisé mais stable | ✅ |
 | Approximation de fonction | remplacer la table $V$ par un réseau $V_\phi$, semi-gradient | ✅ |
-| REINFORCE avec baseline | théorème du gradient de politique | ⏳ |
+| REINFORCE (retours normalisés) | théorème du gradient de politique | ✅ |
+| REINFORCE avec baseline $V_\phi$ | réduire la variance avec un critique | ⏳ |
 | PPO + GAE | objectif tronqué (*clipping*), estimation d'avantage | ⏳ |
 | OpenAI-ES | gradient par lissage gaussien des paramètres | ⏳ |
 
@@ -32,6 +33,16 @@ Comment trouver une politique $\pi_\theta(a \mid s)$ qui maximise $J(\theta) = \
 Une politique **aléatoire** obtient un retour moyen d'environ **−261** par épisode (écart-type ≈ 70, sur 10 épisodes et une seule seed). C'est la référence à battre (sinon je suis vraiment mauvais..).
 
 J'ai ensuite entraîné un réseau $V_\phi$ à **évaluer** cette politique aléatoire, avec deux cibles (Monte Carlo et TD(0)). Sur un épisode de test, les deux estimations sont proches l'une de l'autre. Elles ne suivent pas les variations de $G_t$, qui n'est qu'un tirage bruité du retour dont $V$ est l'espérance.
+
+## REINFORCE : il court… sur le dos 🙃
+
+![Courbe d'apprentissage de REINFORCE](figures/reinforce_seed0.png)
+
+*Score moyen (somme non actualisée des récompenses, 5 épisodes par itération) sur environ 730 itérations, soit à peu près 3,7 millions de pas. Une seule seed.*
+
+La score (quasi proportionnel à la vitesse) d'environ −250 à environ +500. Néanmoins la courbe est très bruitée d'une itération à l'autre. REINFORCE a une variance élevée, et chaque point n'est une moyenne que sur 5 épisodes. Puis ça ralentit et semble plafonner (en regardant en 3D, le guépard a appris à courir sur le dos).
+
+**Mon interprétation** : le gradient a augmenté la probabilité des actions qui rapportaient des points, y compris celles qui le mettent sur le dos, et diminué les autres, dont celles qui le gardaient debout. Une fois cette stratégie installée, en apprendre une autre demanderait de passer par une phase où le score baisse, ce que la montée de gradient évite. On est donc bloqué dans un optimum local. Le problème tout particulier de REINFORCE est qu'il est tellement bruité qu'il récompense le moindre comportement donnant de la vitesse et l'encourage puis réduit la variance et donc la capacité d'exploration.
 
 ## Contenu du dépôt
 
@@ -42,7 +53,11 @@ notebooks/
   01_value_evaluation.ipynb        V_phi par réseau de neurones, MC contre TD(0)
 src/rlloco/
   envs/                            création et seed de l'environnement
-  common/                          réseaux, retours, seeds
+  common/                          réseaux, collecte, retours, seeds
+  algos/                           REINFORCE
+experiments/
+  train_reinforce.py               entraînement et courbe
+  watch.py                         vue 3D de la politique
 ```
 
 

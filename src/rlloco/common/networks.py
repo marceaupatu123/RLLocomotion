@@ -27,19 +27,36 @@ class GaussianPolicy(nn.Module):
 
     def __init__(self, obs_dim: int, act_dim: int, hidden: tuple[int, ...] = (64, 64)):
         super().__init__()
-        # TODO: self.mu_net = mlp(...), self.log_sigma = nn.Parameter(...)
-        #       init suggérée : log_sigma = -0.5 (sigma ~ 0.6).
-        raise NotImplementedError
+        self.mu_net = mlp([obs_dim] + list(hidden) + [act_dim])
+        log_sigma_vector = torch.full((act_dim,), -0.5)
+        self.log_sigma = nn.Parameter(log_sigma_vector) # On utilise le log pour garantir sigma > 0 sans contrainte
 
     def distribution(self, obs: torch.Tensor) -> Independent:
         """obs : (B, obs_dim) -> loi sur (B, act_dim), batch_shape (B,), event_shape (act_dim,).
-
-        Piège : Independent(Normal(...), 1) fait que log_prob SOMME sur la
-        dimension d'action -> log_prob a la forme (B,), pas (B, act_dim).
         """
-        # TODO: calculer mu (B, act_dim), sigma = exp(log_sigma) (broadcast),
-        #       renvoyer Independent(Normal(mu, sigma), 1).
-        raise NotImplementedError
+        mu = self.mu_net(obs)
+        sigma = torch.exp(self.log_sigma)
+        return Independent(Normal(mu, sigma), 1) # On retourne la policy
+
+
+    @torch.no_grad()
+    def act(self, obs: torch.Tensor) -> torch.Tensor:
+        """Pour COLLECTER : tire a ~ pi_theta(.|s).  obs : (obs_dim,) -> (act_dim,).
+
+        L'action renvoyée n'est PAS clippée (le clipping se fait au moment
+        de l'envoyer à l'env).
+        """
+        policy = self.distribution(obs)
+        return policy.sample()
+
+
+    def log_prob(self, obs: torch.Tensor, actions: torch.Tensor) -> torch.Tensor:
+        """Pour APPRENDRE : log pi_theta(a|s), AVEC gradient.
+        obs : (B, obs_dim), actions : (B, act_dim) -> (B,).
+        """
+        policy = self.distribution(obs)
+        return policy.log_prob(actions)
+
 
 
 class ValueNet(nn.Module):
